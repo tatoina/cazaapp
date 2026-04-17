@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ──────────────────────────────────────────────
+    function isAuth()  { return request.auth != null; }
+    function uid()     { return request.auth.uid; }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(uid())).data.role;
+    }
+    function isAdmin() { return isAuth() && userRole() == 'admin'; }
+    function isJefe()  { return isAuth() && userRole() in ['jefe_cuadrilla', 'admin']; }
+    function isOwner(userId) { return isAuth() && uid() == userId; }
+    function cuadrillaDirigidaPorMi(cuadrillaId) {
+      return cuadrillaId != null
+        && exists(/databases/$(database)/documents/cuadrillas/$(cuadrillaId))
+        && get(/databases/$(database)/documents/cuadrillas/$(cuadrillaId)).data.jefeId == uid();
+    }
+    function jefePuedeGestionarCuadrillaDeUsuario() {
+      return isJefe()
+        && resource.data.role == 'cazador'
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(['cuadrillaId'])
+        && (
+          cuadrillaDirigidaPorMi(resource.data.cuadrillaId)
+          || cuadrillaDirigidaPorMi(request.resource.data.cuadrillaId)
+        );
+    }
+
+    // ── Usuarios ──────────────────────────────────────────────
+    match /users/{userId} {
+      // Cualquier usuario autenticado puede ver el listado (para mostrar nombres)
+      allow read:   if isAuth();
+      // Solo el propio usuario puede crear su doc (al registrarse)
+      allow create: if isOwner(userId);
+      // El propio usuario puede editar su perfil; el admin puede cambiar roles
+      allow update: if isOwner(userId) || isAdmin() || jefePuedeGestionarCuadrillaDeUsuario();
+      // Solo el admin puede eliminar cuentas
+      allow delete: if isAdmin();
+    }
+
+    // ── Montes ────────────────────────────────────────────────
+    match /montes/{monteId} {
+      allow read:             if isAuth();
+      allow create, update:   if isJefe();
+      allow delete:           if isJefe();
+
+      // Puestos (subcollection)
+      match /puestos/{puestoId} {
+        allow read:           if isAuth();
+        allow create, update: if isJefe();
+        allow delete:         if isJefe();
+      }
+    }
+
+    // ── Jornadas de caza ──────────────────────────────────────
+    match /jornadas/{jornadaId} {
+      allow read:             if isAuth();
+      allow create, update:   if isJefe();
+      allow delete:           if isJefe();
+    }
+
+    // ── Inscripciones ─────────────────────────────────────────
+    match /inscripciones/{inscripcionId} {
+      // Los cazadores solo ven sus propias inscripciones; el jefe las ve todas
+      allow read: if isAuth() &&
+        (resource.data.cazadorId == uid() || isJefe());
+
+      // Solo el propio cazador puede inscribirse (con su uid)
+      allow create: if isAuth()
+        && request.resource.data.cazadorId == uid()
+        && request.resource.data.jornadaId is string;
+
+      // El cazador puede cancelar su inscripción; el jefe puede gestionar
+      allow delete: if isAuth() &&
+        (resource.data.cazadorId == uid() || isJefe());
+
+      // Actualizaciones solo por el jefe
+      allow update: if isJefe();
+    }
+
+    // ── Sorteos ───────────────────────────────────────────────
+    match /sorteos/{sorteoId} {
+      // Todos los autenticados pueden leer (para ver su puesto asignado)
+      allow read:           if isAuth();
+      allow create, update: if isJefe();
+      allow delete:         if isAdmin();
+    }
+
+    // ── Solicitudes de Jefe de Cuadrilla ─────────────────────
+    match /solicitudes_jefe/{userId} {
+      // El propio usuario puede crear y leer su solicitud
+      allow read, create: if isOwner(userId);
+      // El admin puede leer todas y actualizarlas (aprobar/rechazar)
+      allow read, update: if isAdmin();
+    }
+
+    // ── Cuadrillas ────────────────────────────────────────────
+    match /cuadrillas/{cuadrillaId} {
+      allow read:   if isAuth();
+      // Jefe puede crear su propia cuadrilla
+      allow create: if isJefe();
+      // Jefe puede editar solo su cuadrilla (la que él dirige); admin puede editar cualquiera
+      allow update: if isAdmin() ||
+                       (isJefe() && resource.data.jefeId == uid());
+      // Solo admin elimina cuadrillas
+      allow delete: if isAdmin();
+    }
+  }
+}

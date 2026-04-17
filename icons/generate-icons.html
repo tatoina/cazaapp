@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>CazaAPP — Generador de Iconos PWA</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: #0d1f0d;
+    color: #f0ede0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px;
+    gap: 24px;
+  }
+  h1 { color: #c9a227; font-size: 1.5rem; letter-spacing: 2px; }
+  p  { color: #7a6a4a; font-size: .9rem; }
+  #preview-wrap {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    justify-content: center; max-width: 900px;
+  }
+  .prev-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: #152815; border: 1px solid rgba(201,162,39,.2);
+    border-radius: 12px; padding: 12px;
+  }
+  .prev-item span { font-size: .72rem; color: #7a6a4a; }
+  #btn-gen {
+    background: linear-gradient(135deg, #c9a227, #9a7a1a);
+    color: #0d1f0d;
+    border: none;
+    border-radius: 999px;
+    padding: 16px 40px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 20px rgba(201,162,39,.4);
+  }
+  #btn-gen:hover { opacity: .9; }
+  #status { color: #27ae60; font-size: .9rem; min-height: 22px; }
+  .instructions {
+    background: #152815;
+    border: 1px solid rgba(201,162,39,.2);
+    border-radius: 12px;
+    padding: 20px 24px;
+    max-width: 560px;
+    font-size: .88rem;
+    line-height: 1.7;
+    color: #b8a878;
+  }
+  .instructions strong { color: #c9a227; }
+  .instructions ol { padding-left: 20px; margin-top: 8px; }
+  /* Master canvas oculto */
+  #master { display: none; }
+</style>
+</head>
+<body>
+
+<h1>🎯 CazaAPP — Generador de Iconos PWA</h1>
+<p>Genera todos los iconos PNG necesarios para iOS y Android</p>
+
+<canvas id="master" width="512" height="512"></canvas>
+
+<button id="btn-gen" onclick="generateAll()">⬇ Generar y descargar todos los iconos</button>
+<div id="status"></div>
+
+<div id="preview-wrap"></div>
+
+<div class="instructions">
+  <strong>Instrucciones:</strong>
+  <ol>
+    <li>Pulsa el botón de arriba</li>
+    <li>El navegador descargará todos los PNG automáticamente</li>
+    <li>Mueve los archivos descargados a la carpeta <strong>icons/</strong> de CazaAPP</li>
+    <li>¡Listo! La PWA ya tiene todos sus iconos</li>
+  </ol>
+  <br>
+  <strong>Nota:</strong> Si el navegador bloquea múltiples descargas, permite las descargas cuando te lo pida.
+</div>
+
+<script>
+/* ── Dibujar el logo CazaAPP en un canvas ────────────────── */
+function drawLogo(canvas, size) {
+  const ctx  = canvas.getContext('2d');
+  canvas.width  = size;
+  canvas.height = size;
+
+  const s = size / 512; // factor de escala
+
+  // ── Fondo verde oscuro con esquinas redondeadas ──
+  const r = 80 * s;
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.lineTo(size - r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size - r);
+  ctx.quadraticCurveTo(size, size, size - r, size);
+  ctx.lineTo(r, size);
+  ctx.quadraticCurveTo(0, size, 0, size - r);
+  ctx.lineTo(0, r);
+  ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+
+  const grad = ctx.createRadialGradient(
+    size * 0.35, size * 0.35, 0,
+    size * 0.5,  size * 0.5,  size * 0.75
+  );
+  grad.addColorStop(0, '#254725');
+  grad.addColorStop(1, '#0d1f0d');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // ── Anillo dorado ──
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 220 * s, 0, Math.PI * 2);
+  ctx.strokeStyle = '#c9a227';
+  ctx.lineWidth   = 10 * s;
+  ctx.stroke();
+
+  // ── Montañas fondo ──
+  ctx.beginPath();
+  ctx.moveTo(  70*s, 385*s);
+  ctx.lineTo( 175*s, 215*s);
+  ctx.lineTo( 280*s, 315*s);
+  ctx.lineTo( 340*s, 235*s);
+  ctx.lineTo( 445*s, 385*s);
+  ctx.closePath();
+  ctx.fillStyle = '#254725';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo( 130*s, 385*s);
+  ctx.lineTo( 215*s, 255*s);
+  ctx.lineTo( 300*s, 305*s);
+  ctx.lineTo( 378*s, 228*s);
+  ctx.lineTo( 462*s, 338*s);
+  ctx.lineTo( 462*s, 385*s);
+  ctx.closePath();
+  ctx.fillStyle = '#1e3a1e';
+  ctx.fill();
+
+  // ── Cuerpo del ciervo (dorado) ──
+  ctx.fillStyle = '#c9a227';
+  ctx.beginPath();
+  ctx.ellipse(250*s, 310*s, 62*s, 42*s, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cuello
+  ctx.beginPath();
+  ctx.ellipse(286*s, 289*s, 14*s, 26*s, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cabeza
+  ctx.beginPath();
+  ctx.arc(306*s, 270*s, 26*s, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ── Astas ──
+  ctx.strokeStyle = '#c9a227';
+  ctx.lineWidth   = 6 * s;
+  ctx.lineCap     = 'round';
+  ctx.lineJoin    = 'round';
+
+  // Asta izquierda
+  ctx.beginPath();
+  ctx.moveTo(292*s, 252*s);
+  ctx.lineTo(274*s, 218*s);
+  ctx.lineTo(262*s, 202*s);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(274*s, 218*s);
+  ctx.lineTo(256*s, 225*s);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(262*s, 202*s);
+  ctx.lineTo(248*s, 208*s);
+  ctx.stroke();
+
+  // Asta derecha
+  ctx.beginPath();
+  ctx.moveTo(316*s, 250*s);
+  ctx.lineTo(328*s, 214*s);
+  ctx.lineTo(342*s, 198*s);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(328*s, 214*s);
+  ctx.lineTo(346*s, 220*s);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(342*s, 198*s);
+  ctx.lineTo(358*s, 204*s);
+  ctx.stroke();
+
+  // ── Patas ──
+  ctx.fillStyle = '#c9a227';
+  [[218,345],[238,345],[268,345],[288,345]].forEach(([x,y]) => {
+    ctx.beginPath();
+    ctx.roundRect(x*s, y*s, 12*s, 36*s, 5*s);
+    ctx.fill();
+  });
+
+  // ── Ojo ──
+  ctx.fillStyle = '#0d1f0d';
+  ctx.beginPath();
+  ctx.arc(316*s, 264*s, 4.5*s, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ── Texto CAZA ──
+  ctx.fillStyle = '#c9a227';
+  ctx.font      = `bold ${46*s}px Georgia, serif`;
+  ctx.textAlign = 'center';
+  ctx.letterSpacing = `${6*s}px`;
+  ctx.fillText('CAZA', 256*s, 436*s);
+
+  // ── Texto APP ──
+  ctx.fillStyle = '#9a7a1a';
+  ctx.font      = `${22*s}px Georgia, serif`;
+  ctx.letterSpacing = `${10*s}px`;
+  ctx.fillText('APP', 256*s, 466*s);
+}
+
+/* ── Generar y descargar todos los tamaños ────────────────── */
+const SIZES = [72, 96, 128, 144, 152, 192, 384, 512];
+
+function downloadCanvas(canvas, filename) {
+  return new Promise(resolve => {
+    canvas.toBlob(blob => {
+      const a   = document.createElement('a');
+      a.href    = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => { URL.revokeObjectURL(a.href); resolve(); }, 200);
+    }, 'image/png');
+  });
+}
+
+async function generateAll() {
+  const btn    = document.getElementById('btn-gen');
+  const status = document.getElementById('status');
+  const wrap   = document.getElementById('preview-wrap');
+  btn.disabled = true;
+  btn.textContent = '⌛ Generando...';
+  wrap.innerHTML  = '';
+  status.textContent = '';
+
+  const master = document.getElementById('master');
+
+  for (let i = 0; i < SIZES.length; i++) {
+    const size = SIZES[i];
+    status.textContent = `Generando ${size}×${size}px...`;
+
+    // Dibujar en el master canvas
+    drawLogo(master, size);
+
+    // Preview
+    const prev = document.createElement('canvas');
+    const displaySize = Math.min(size, 96);
+    prev.width  = displaySize;
+    prev.height = displaySize;
+    drawLogo(prev, displaySize);
+
+    const item = document.createElement('div');
+    item.className = 'prev-item';
+    item.appendChild(prev);
+    const lbl = document.createElement('span');
+    lbl.textContent = `${size}×${size}`;
+    item.appendChild(lbl);
+    wrap.appendChild(item);
+
+    // Descargar (pequeño delay para que el navegador no bloquee)
+    await downloadCanvas(master, `icon-${size}.png`);
+    await new Promise(r => setTimeout(r, 350));
+  }
+
+  status.textContent = '✓ ¡Todos los iconos generados! Muévelos a la carpeta icons/';
+  btn.textContent    = '✓ Completado';
+  btn.style.background = 'linear-gradient(135deg,#27ae60,#1e8449)';
+}
+
+/* ── Previsualización automática al cargar ────────────────── */
+window.addEventListener('load', () => {
+  const wrap = document.getElementById('preview-wrap');
+  [512, 192, 96, 72].forEach(size => {
+    const c = document.createElement('canvas');
+    const d = Math.min(size, 96);
+    c.width = d; c.height = d;
+    drawLogo(c, d);
+    const item = document.createElement('div');
+    item.className = 'prev-item';
+    item.appendChild(c);
+    const lbl = document.createElement('span');
+    lbl.textContent = `${size}×${size} (preview)`;
+    item.appendChild(lbl);
+    wrap.appendChild(item);
+  });
+});
+</script>
+</body>
+</html>

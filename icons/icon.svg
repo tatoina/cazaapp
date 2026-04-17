@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="80" fill="#1a3a1a"/>
+  <!-- Golden border ring -->
+  <circle cx="256" cy="256" r="220" fill="none" stroke="#c9a227" stroke-width="12"/>
+  <!-- Mountains background -->
+  <polygon points="80,380 180,220 280,320 340,240 440,380" fill="#254725"/>
+  <polygon points="140,380 220,260 300,310 380,230 460,340 460,380" fill="#1e3a1e"/>
+  <!-- Deer silhouette -->
+  <!-- Body -->
+  <ellipse cx="250" cy="310" rx="60" ry="40" fill="#c9a227"/>
+  <!-- Head -->
+  <circle cx="300" cy="275" r="25" fill="#c9a227"/>
+  <!-- Neck -->
+  <rect x="278" y="275" width="22" height="35" rx="8" fill="#c9a227"/>
+  <!-- Left antler -->
+  <path d="M290 257 L275 225 L265 210 M275 225 L260 230" stroke="#c9a227" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <!-- Right antler -->
+  <path d="M308 255 L318 220 L330 205 M318 220 L335 225" stroke="#c9a227" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <!-- Legs -->
+  <rect x="218" y="345" width="12" height="35" rx="5" fill="#c9a227"/>
+  <rect x="238" y="345" width="12" height="35" rx="5" fill="#c9a227"/>
+  <rect x="268" y="345" width="12" height="35" rx="5" fill="#c9a227"/>
+  <rect x="288" y="345" width="12" height="35" rx="5" fill="#c9a227"/>
+  <!-- Eye -->
+  <circle cx="310" cy="270" r="4" fill="#1a3a1a"/>
+  <!-- Text -->
+  <text x="256" y="435" text-anchor="middle"
+        font-family="Georgia, serif"
+        font-size="42" font-weight="bold"
+        fill="#c9a227" letter-spacing="6">CAZA</text>
+  <text x="256" y="465" text-anchor="middle"
+        font-family="Georgia, serif"
+        font-size="20"
+        fill="#9a7a1a" letter-spacing="10">APP</text>
+</svg>

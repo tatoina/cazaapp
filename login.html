@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CazaAPP — Acceder</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1a3a1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CazaAPP">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="css/styles.css?v=45">
+
+  <!-- DEPLOYMENT TIMESTAMP (auto-generated on each deploy) -->
+  <meta id="deploy-ts" content="1776425012712">
+
+  <style>
+    body { min-height: 100dvh; }
+    #login-logo-btn { cursor: pointer; user-select: none; }
+    #login-logo-btn:active #logo-img { transform: rotate(360deg) scale(1.08); }
+    @keyframes badge-pulse {
+      0%, 100% { box-shadow: 0 0 4px var(--accent); transform: scale(1); }
+      50%       { box-shadow: 0 0 14px var(--accent); transform: scale(1.25); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-page">
+  <!-- Logo -->
+  <div class="login-logo" id="login-logo-btn" onclick="actualizarApp()" title="Toca para actualizar la app">
+    <div style="position:relative;display:inline-block">
+      <img src="icons/icon.svg" alt="CazaAPP" id="logo-img" style="transition:transform .5s ease">
+      <div id="logo-update-badge" style="display:none;position:absolute;top:2px;right:2px;width:16px;height:16px;background:var(--accent);border-radius:50%;border:2.5px solid #1a3a1a;box-shadow:0 0 8px var(--accent);animation:badge-pulse 1.4s ease-in-out infinite"></div>
+    </div>
+    <h1>CazaAPP</h1>
+    <p>Gestión de Montería de Élite</p>
+    <p id="logo-update-hint" style="display:none;font-size:.75rem;color:var(--accent);margin-top:4px;opacity:.9">↻ Nueva versión disponible</p>
+  </div>
+
+  <!-- Botón instalar PWA — solo visible si no está instalada -->
+  <div id="install-banner" style="display:none;text-align:center;margin-bottom:16px">
+    <button onclick="instalarPWA()" style="
+      background:linear-gradient(135deg,var(--primary),var(--accent-dk));
+      border:1.5px solid var(--accent);
+      border-radius:24px;
+      color:var(--accent);
+      font-weight:700;
+      font-size:.88rem;
+      padding:10px 24px;
+      cursor:pointer;
+      letter-spacing:.03em;
+      box-shadow:0 4px 14px rgba(0,0,0,.35);
+    ">
+      📲 Instalar en mi móvil
+    </button>
+  </div>
+
+  <!-- Card con paneles -->
+  <div class="login-card">
+
+    <!-- ── Panel: LOGIN ── -->
+    <div class="panel active" id="panel-login">
+      <div class="panel-title">Iniciar sesión</div>
+
+      <div class="login-error" id="login-error"></div>
+      <div class="login-success" id="login-success"></div>
+
+      <div class="form-group">
+        <label class="form-label">Correo electrónico</label>
+        <input id="login-email" class="form-input" type="email"
+               placeholder="tu@email.com" autocomplete="email" inputmode="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input id="login-pass" class="form-input" type="password"
+               placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <button class="btn btn-primary btn-block" id="btn-login" onclick="doLogin()">
+        Entrar
+      </button>
+
+      <div class="login-links">
+        <a href="#" onclick="showPanel('panel-forgot')">¿Olvidaste la contraseña?</a>
+        <a href="#" onclick="showPanel('panel-register')">¿No tienes cuenta? <strong>Regístrate</strong></a>
+      </div>
+    </div>
+
+    <!-- ── Panel: REGISTRO ── -->
+    <div class="panel" id="panel-register">
+      <div class="panel-title">Crear cuenta</div>
+
+      <div class="login-error" id="reg-error"></div>
+
+      <div class="form-group">
+        <label class="form-label">Nombre completo</label>
+        <input id="reg-nombre" class="form-input" type="text"
+               placeholder="Juan García López" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Correo electrónico</label>
+        <input id="reg-email" class="form-input" type="email"
+               placeholder="tu@email.com" autocomplete="email" inputmode="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Teléfono</label>
+        <input id="reg-tel" class="form-input" type="tel"
+               placeholder="+34 600 000 000" autocomplete="tel">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nº Licencia de caza <span style="color:var(--text-3)">(opcional)</span></label>
+        <input id="reg-licencia" class="form-input" type="text" placeholder="Número de licencia">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input id="reg-pass" class="form-input" type="password"
+               placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Repetir contraseña</label>
+        <input id="reg-pass2" class="form-input" type="password"
+               placeholder="Repite la contraseña" autocomplete="new-password">
+      </div>
+
+      <button class="btn btn-primary btn-block" id="btn-register" onclick="doRegister()">
+        Crear cuenta
+      </button>
+
+      <div class="login-links">
+        <a href="#" onclick="showPanel('panel-login')">← Ya tengo cuenta</a>
+      </div>
+    </div>
+
+    <!-- ── Panel: RECUPERAR CONTRASEÑA ── -->
+    <div class="panel" id="panel-forgot">
+      <div class="panel-title">Recuperar contraseña</div>
+      <p style="font-size:.88rem;color:var(--text-2);margin-bottom:var(--lg)">
+        Introduce tu correo y te enviaremos un enlace para restablecer la contraseña.
+      </p>
+
+      <div class="login-error"   id="forgot-error"></div>
+      <div class="login-success" id="forgot-success"></div>
+
+      <div class="form-group">
+        <label class="form-label">Correo electrónico</label>
+        <input id="forgot-email" class="form-input" type="email"
+               placeholder="tu@email.com" inputmode="email">
+      </div>
+
+      <button class="btn btn-primary btn-block" id="btn-forgot" onclick="doForgot()">
+        Enviar enlace
+      </button>
+
+      <div class="login-links">
+        <a href="#" onclick="showPanel('panel-login')">← Volver al login</a>
+      </div>
+    </div>
+
+  </div><!-- /login-card -->
+
+  <p style="font-size:.72rem;color:var(--text-3);margin-top:var(--xl);text-align:center">
+    CazaAPP v1.0 · © 2025 · Todos los derechos reservados
+  </p>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
+<script src="js/config.js?v=45"></script>
+<script src="js/db.js?v=45"></script>
+<script src="js/auth.js?v=45"></script>
+
+<script>
+/* ── Helpers UI ──────────────────────────────────────────── */
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  clearErrors();
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  if (el) { el.textContent = msg; el.classList.add('visible'); }
+}
+
+function showSuccess(id, msg) {
+  const el = document.getElementById(id);
+  if (el) { el.textContent = msg; el.classList.add('visible'); }
+}
+
+function clearErrors() {
+  document.querySelectorAll('.login-error, .login-success')
+    .forEach(el => { el.textContent = ''; el.className = el.className.replace(' visible',''); });
+}
+
+function setBtn(id, loading) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  if (loading) { btn.classList.add('btn-loading'); btn.disabled = true; }
+  else         { btn.classList.remove('btn-loading'); btn.disabled = false; }
+}
+
+function firebaseErrorMsg(code) {
+  const map = {
+    'auth/user-not-found':     'No existe ninguna cuenta con ese correo',
+    'auth/wrong-password':     'Contraseña incorrecta',
+    'auth/invalid-credential': 'Correo o contraseña incorrectos',
+    'auth/email-already-in-use': 'Ya existe una cuenta con ese correo',
+    'auth/weak-password':      'La contraseña debe tener al menos 6 caracteres',
+    'auth/invalid-email':      'El correo electrónico no es válido',
+    'auth/too-many-requests':  'Demasiados intentos. Espera un momento antes de volver a intentarlo',
+    'auth/network-request-failed': 'Error de red. Comprueba tu conexión a internet'
+  };
+  return map[code] || `Error: ${code}`;
+}
+
+/* ── CÓDIGO DE INVITACIÓN EN LA URL ─────────────────────────── */
+const _joinCode = new URLSearchParams(location.search).get('join') || null;
+
+if (_joinCode) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const card = document.querySelector('.login-card');
+    if (!card) return;
+    const banner = document.createElement('div');
+    banner.style.cssText = 'background:rgba(212,175,55,.12);border:1.5px solid var(--accent);border-radius:var(--r-md);padding:12px 16px;margin:0 0 16px;text-align:center;font-size:.86rem;color:var(--accent);font-weight:600';
+    banner.innerHTML = '🎯 Tienes una invitación a una cuadrilla.<br><span style="font-weight:400;font-size:.8rem;opacity:.85">Inicia sesión o regístrate para unirte automáticamente.</span>';
+    card.prepend(banner);
+  });
+}
+
+/* ── LOGIN ───────────────────────────────────────────────── */
+async function doLogin() {
+  clearErrors();
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+
+  if (!email || !pass) { showError('login-error', 'Rellena todos los campos'); return; }
+  setBtn('btn-login', true);
+
+  try {
+    await Auth.login(email, pass);
+    if (_joinCode) {
+      try {
+        const cq = await DB.joinCuadrillaByCode(_joinCode, firebase.auth().currentUser.uid);
+        if (cq) sessionStorage.setItem('joinedCuadrilla', cq.nombre || 'la cuadrilla');
+      } catch(je) { /* código inválido o ya miembro, ignorar */ }
+    }
+    window.location.href = 'index.html';
+  } catch(e) {
+    showError('login-error', firebaseErrorMsg(e.code));
+    setBtn('btn-login', false);
+  }
+}
+
+/* ── REGISTRO ────────────────────────────────────────────── */
+async function doRegister() {
+  clearErrors();
+  const nombre   = document.getElementById('reg-nombre').value.trim();
+  const email    = document.getElementById('reg-email').value.trim();
+  const tel      = document.getElementById('reg-tel').value.trim();
+  const licencia = document.getElementById('reg-licencia').value.trim();
+  const pass     = document.getElementById('reg-pass').value;
+  const pass2    = document.getElementById('reg-pass2').value;
+
+  if (!nombre || !email || !pass) { showError('reg-error', 'Rellena los campos obligatorios'); return; }
+  if (pass !== pass2)             { showError('reg-error', 'Las contraseñas no coinciden'); return; }
+  if (pass.length < 6)            { showError('reg-error', 'La contraseña debe tener al menos 6 caracteres'); return; }
+
+  setBtn('btn-register', true);
+
+  try {
+    await Auth.register({ email, password: pass, nombre, role: 'cazador', telefono: tel, licencia });
+    if (_joinCode) {
+      try {
+        const cq = await DB.joinCuadrillaByCode(_joinCode, firebase.auth().currentUser.uid);
+        if (cq) sessionStorage.setItem('joinedCuadrilla', cq.nombre || 'la cuadrilla');
+      } catch(je) { /* ignorar */ }
+    }
+    window.location.href = 'index.html';
+  } catch(e) {
+    showError('reg-error', firebaseErrorMsg(e.code));
+    setBtn('btn-register', false);
+  }
+}
+
+/* ── RECUPERAR CONTRASEÑA ────────────────────────────────── */
+async function doForgot() {
+  clearErrors();
+  const email = document.getElementById('forgot-email').value.trim();
+  if (!email) { showError('forgot-error', 'Introduce tu correo electrónico'); return; }
+
+  setBtn('btn-forgot', true);
+
+  try {
+    await Auth.resetPassword(email);
+    showSuccess('forgot-success', '✓ Correo enviado. Revisa tu bandeja de entrada y también el spam.');
+  } catch(e) {
+    showError('forgot-error', firebaseErrorMsg(e.code));
+  } finally {
+    setBtn('btn-forgot', false);
+  }
+}
+
+/* ── Enter key ────────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const active = document.querySelector('.panel.active');
+  if (!active) return;
+  const id = active.id;
+  if (id === 'panel-login')    doLogin();
+  if (id === 'panel-register') doRegister();
+  if (id === 'panel-forgot')   doForgot();
+});
+
+/* ── Si ya hay sesión activa, redirigir ────────────────────────── */
+firebase.auth().onAuthStateChanged(user => {
+  if (user) window.location.href = 'index.html';
+});
+
+/* ── Service Worker + lógica de actualización ──────────────── */
+let _swReg = null;
+let _installPrompt = null;
+let _swReloading = false;
+let _lastDeployTs = localStorage.getItem('caza_deploy_ts') || '0';
+
+async function _forzarActualizacionTotal() {
+  if (_swReloading) return;
+  _swReloading = true;
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(reg => reg.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(key => caches.delete(key)));
+    }
+  } catch (err) {
+    console.warn('SW force refresh:', err);
+  }
+
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set('refresh', Date.now().toString());
+  window.location.replace(nextUrl.toString());
+}
+
+// Capturar el evento de instalación PWA
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  _installPrompt = e;
+  // Mostrar botón solo si no está ya instalada en modo standalone
+  if (!window.matchMedia('(display-mode: standalone)').matches) {
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.style.display = 'block';
+  }
+});
+
+// Ocultar si ya se instaló desde otra pestaña
+window.addEventListener('appinstalled', () => {
+  const banner = document.getElementById('install-banner');
+  if (banner) banner.style.display = 'none';
+  _installPrompt = null;
+});
+
+function instalarPWA() {
+  if (!_installPrompt) return;
+  _installPrompt.prompt();
+  _installPrompt.userChoice.then(() => { _installPrompt = null; });
+}
+
+/* Check agresivo: cada 30s comprueba si hay nueva versión en el servidor */
+async function _checkDeploymentVersion() {
+  try {
+    const response = await fetch('login.html?t=' + Date.now(), { cache: 'no-store' });
+    if (!response.ok) return;
+    const html = await response.text();
+    const match = html.match(/id="deploy-ts"[^>]+content="(\d+)"/);
+    if (!match) return;
+    const serverTs = match[1];
+    if (serverTs !== _lastDeployTs) {
+      localStorage.setItem('caza_deploy_ts', serverTs);
+      _lastDeployTs = serverTs;
+      _mostrarBadgeUpdate();
+    }
+  } catch (err) {
+    console.debug('Version check:', err.message);
+  }
+}
+
+async function actualizarApp() {
+  const img = document.getElementById('logo-img');
+  if (img) {
+    img.style.transition = 'transform .55s cubic-bezier(.36,.07,.19,.97)';
+    img.style.transform  = 'rotate(360deg) scale(1.1)';
+  }
+  _ocultarBadgeUpdate();
+  _swReloading = true;
+  await _forzarActualizacionTotal();
+}
+
+function _mostrarBadgeUpdate() {
+  const badge = document.getElementById('logo-update-badge');
+  const hint  = document.getElementById('logo-update-hint');
+  if (badge) badge.style.display = 'block';
+  if (hint)  hint.style.display  = 'block';
+}
+
+function _ocultarBadgeUpdate() {
+  const badge = document.getElementById('logo-update-badge');
+  const hint  = document.getElementById('logo-update-hint');
+  if (badge) badge.style.display = 'none';
+  if (hint)  hint.style.display  = 'none';
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js?v=45', { updateViaCache: 'none' }).then(reg => {
+    _swReg = reg;
+
+    // Ya había un SW esperando (p.ej. segunda carga tras update)
+    if (reg.waiting) _mostrarBadgeUpdate();
+
+    // Detectar nuevo SW instalándose
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          _mostrarBadgeUpdate();
+        }
+      });
+    });
+
+    // Recargar automáticamente cuando el nuevo SW toma el control
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (_swReloading) return;
+      _swReloading = true;
+      window.location.reload();
+    });
+
+    // Comprobar updates cada 2 min y al volver a la app
+    setInterval(() => reg.update(), 2 * 60_000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update();
+    });
+  }).catch(console.warn);
+}
+
+/* Check periódico de versión del servidor cada 30s */
+setInterval(_checkDeploymentVersion, 30_000);
+_checkDeploymentVersion();
+</script>
+
+</body>
+</html>
