@@ -206,9 +206,14 @@ const DB = {
   async getInscripcionesForJornada(jornadaId) {
     const snap = await db.collection('inscripciones')
       .where('jornadaId', '==', jornadaId)
-      .orderBy('createdAt', 'asc')
       .get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    docs.sort((a, b) => {
+      const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+      return ta - tb;
+    });
+    return docs;
   },
 
   async deleteInscripcion(inscripcionId) {
@@ -218,8 +223,15 @@ const DB = {
   listenToInscripciones(jornadaId, callback) {
     return db.collection('inscripciones')
       .where('jornadaId', '==', jornadaId)
-      .orderBy('createdAt', 'asc')
-      .onSnapshot(snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+      .onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        docs.sort((a, b) => {
+          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return ta - tb;
+        });
+        callback(docs);
+      });
   },
 
   /* ══════════════════════════════════════════════════════════
@@ -367,6 +379,15 @@ const DB = {
   /* ══════════════════════════════════════════════════════════════
      SOLICITUDES DE JEFE DE CUADRILLA
      ══════════════════════════════════════════════════════════════ */
+
+  async createSugerencia(data) {
+    const payload = {
+      ...data,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    const ref = await db.collection('sugerencias').add(payload);
+    return ref.id;
+  },
 
   /* Crear o reenviar solicitud */
   async createSolicitudJefe(uid, nombre, email) {

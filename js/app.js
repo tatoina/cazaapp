@@ -8,7 +8,7 @@
 /* ── Auto-actualización: limpia caché si hay nueva versión ───
    Cambia APP_VERSION en cada deploy para forzar recarga en
    dispositivos con la versión anterior cacheada.             */
-const APP_VERSION = '3.15';
+const APP_VERSION = '3.21';
 (async function _checkAppVersion() {
   try {
     const prev = localStorage.getItem('caza_app_v');
@@ -688,6 +688,13 @@ async function viewJefeNuevaJornada() {
         <button class="btn btn-secondary btn-sm" onclick="captureJornadaGPS()">📡 Usar GPS actual</button>
       </div>
       <div class="form-group">
+        <label class="form-label">🔍 Buscar dirección en el mapa</label>
+        <div style="position:relative">
+          <input id="jf-search" class="form-input" type="text" placeholder="Escribe una calle, pueblo..."
+            oninput="buscarDireccionJornada()" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-group">
         <label class="form-label">O selecciona en el mapa</label>
         <div id="jf-map" class="map-container" style="height:240px"></div>
       </div>
@@ -818,13 +825,17 @@ async function viewJefeJornadaDetalle({ jornadaId }) {
       </div>` : ''}
 
       <!-- Sorteo -->
-      ${jornada.estado !== 'sorteo_realizado'
-        ? `<button class="btn btn-primary btn-block mb-md"
+      ${jornada.estado === 'finalizada'
+        ? `<button class="btn btn-outline btn-block mb-md" onclick="navigate('jefe_sorteo',{jornadaId:'${jornadaId}'})">
+             🎯 Ver resultados del sorteo
+           </button>`
+        : jornada.estado !== 'sorteo_realizado'
+          ? `<button class="btn btn-primary btn-block mb-md"
               ${inscripciones.length === 0 || puestosActivos.length === 0 || inscripciones.length > puestosActivos.length ? 'disabled' : ''}
               onclick="navigate('jefe_sorteo',{jornadaId:'${jornadaId}'})">
              🎲 Realizar Sorteo de Puestos
            </button>`
-        : `<button class="btn btn-outline btn-block mb-md" onclick="navigate('jefe_sorteo',{jornadaId:'${jornadaId}'})">
+          : `<button class="btn btn-outline btn-block mb-md" onclick="navigate('jefe_sorteo',{jornadaId:'${jornadaId}'})">
              🎯 Ver resultados del sorteo
            </button>`}
 
@@ -840,7 +851,7 @@ async function viewJefeJornadaDetalle({ jornadaId }) {
               <div class="list-item-title">${ins.cazadorNombre}</div>
               <div class="list-item-sub">${ins.arma || '—'} · ${ins.traPerros ? `🐕 ${ins.numPerros} perro${ins.numPerros>1?'s':''}` : 'Sin perros'}</div>
             </div>
-            <button class="btn btn-ghost btn-sm" onclick="eliminarInscripcion('${ins.id}','${jornadaId}')">✕</button>
+            ${jornada.estado !== 'finalizada' ? `<button class="btn btn-ghost btn-sm" onclick="eliminarInscripcion('${ins.id}','${jornadaId}')">✕</button>` : ''}
           </div>`).join('')
         : '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Ningún cazador inscrito aún</div></div>'}
 
@@ -851,8 +862,9 @@ async function viewJefeJornadaDetalle({ jornadaId }) {
       </div>
       <div id="puestos-toggle-list">Cargando...</div>
 
+      ${jornada.estado !== 'finalizada' ? `
       <div class="divider"></div>
-      <button class="btn btn-danger btn-block btn-sm" onclick="finalizarJornada('${jornadaId}')">Finalizar jornada</button>
+      <button class="btn btn-danger btn-block btn-sm" onclick="finalizarJornada('${jornadaId}')">Finalizar jornada</button>` : ''}
     </div>`);
 
   // Cargar puestos con toggle
@@ -915,6 +927,24 @@ async function viewJefeSorteo({ jornadaId }) {
   }
   setLoading(false);
 
+  // Si la jornada está finalizada: solo ver resultados, nunca sortear
+  if (jornada?.estado === 'finalizada') {
+    if (sorteoExistente) {
+      renderSorteoResultados(sorteoExistente.asignaciones, formatDate(jornada?.fecha));
+    } else {
+      setContent(`
+        <div class="view-container">
+          <div class="empty-state">
+            <div class="empty-icon">🔒</div>
+            <div class="empty-title">Jornada finalizada</div>
+            <div class="empty-text">Esta jornada está cerrada y no se puede sortear.</div>
+          </div>
+          <button class="btn btn-ghost btn-block" onclick="goBack()">← Volver</button>
+        </div>`);
+    }
+    return;
+  }
+
   // Si ya existe sorteo → mostrar resultados
   if (sorteoExistente) {
     renderSorteoResultados(sorteoExistente.asignaciones, formatDate(jornada?.fecha));
@@ -969,8 +999,16 @@ async function viewJefeSorteo({ jornadaId }) {
 }
 
 async function ejecutarSorteo(jornadaId) {
+  // Guardia de seguridad: no sortear si la jornada ya está finalizada
+  const jornadaCheck = await DB.getJornada(jornadaId);
+  if (!jornadaCheck || jornadaCheck.estado === 'finalizada' || jornadaCheck.estado === 'sorteo_realizado') {
+    toast('Esta jornada no permite realizar el sorteo.', 'danger');
+    navigate('jefe_jornada_detalle', { jornadaId }, false);
+    return;
+  }
+
   const btn = $('btn-sorteo');
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
 
   // Animación del tambor
   const main = $('app-main');
@@ -1150,6 +1188,13 @@ async function viewJefeNuevoMonte() {
         <div class="coords-display" id="mn-coords"><span class="coords-icon">📌</span>Sin coordenadas</div>
         <button class="btn btn-secondary btn-sm" onclick="captureMnGPS()">📡 GPS actual (estoy aquí)</button>
       </div>
+      <div class="form-group">
+        <label class="form-label">🔍 Buscar dirección en el mapa</label>
+        <div style="position:relative">
+          <input id="mn-search" class="form-input" type="text" placeholder="Escribe una calle, pueblo..."
+            oninput="buscarDireccionMonte()" autocomplete="off">
+        </div>
+      </div>
       <label class="form-label mt-sm">O selecciona en el mapa</label>
       <div id="mn-map" class="map-container" style="height:220px"></div>
 
@@ -1181,6 +1226,78 @@ window.previewMonteFoto = function(input) {
     wrap.innerHTML = `<img src="${e.target.result}"><input type="file" accept="image/*" onchange="previewMonteFoto(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer">`;
   };
   reader.readAsDataURL(file);
+};
+
+/* ─── Geocodificación de direcciones (Nominatim/OSM) ────────── */
+/* --- Autocomplete de dirección (Nominatim) --- */
+window._buscarDirTimer = null;
+window._buscarDirDrop  = null;
+
+function _cerrarDropDir() {
+  if (window._buscarDirDrop) { window._buscarDirDrop.remove(); window._buscarDirDrop = null; }
+}
+
+window.buscarDireccionInput = function(inputId, mapId, onResult) {
+  clearTimeout(window._buscarDirTimer);
+  const input = $(inputId);
+  if (!input) return;
+  const q = input.value.trim();
+  _cerrarDropDir();
+  if (q.length < 3) return;
+  window._buscarDirTimer = setTimeout(async () => {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(q)}`;
+      const res  = await fetch(url, { headers: { 'Accept-Language': 'es' } });
+      const data = await res.json();
+      if (!data.length) return;
+      const ul = document.createElement('ul');
+      ul.className = 'addr-dropdown';
+      data.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item.display_name;
+        li.addEventListener('mousedown', e => {
+          e.preventDefault();
+          input.value = item.display_name.split(',').slice(0, 3).join(',').trim();
+          _cerrarDropDir();
+          const pos = { lat: parseFloat(item.lat), lng: parseFloat(item.lon) };
+          const map = Maps.get(mapId);
+          if (map) map.setView([pos.lat, pos.lng], 16);
+          onResult(pos, item.display_name);
+          toast('📍 ' + item.display_name.split(',').slice(0, 2).join(','), 'success');
+        });
+        ul.appendChild(li);
+      });
+      input.parentNode.appendChild(ul);
+      window._buscarDirDrop = ul;
+    } catch(e) {}
+  }, 380);
+  // cerrar dropdown al perder foco
+  input.onblur = () => setTimeout(_cerrarDropDir, 200);
+};
+
+window.buscarDireccionMonte = function() {
+  buscarDireccionInput('mn-search', 'mn-map', pos => {
+    window._monteForm.lat = pos.lat;
+    window._monteForm.lng = pos.lng;
+    const e = $('mn-coords');
+    if (e) e.innerHTML = `<span class="coords-icon">📌</span>${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+  });
+};
+
+window.buscarDireccionJornada = function() {
+  buscarDireccionInput('jf-search', 'jf-map', pos => {
+    window._jornadaForm = { lat: pos.lat, lng: pos.lng };
+    const el = $('jf-enc-coords');
+    if (el) el.innerHTML = `<span class="coords-icon">📌</span>${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+  });
+};
+
+window.buscarDireccionPuesto = function() {
+  buscarDireccionInput('ps-search', 'ps-map', pos => {
+    window._puestoForm.lat = pos.lat;
+    window._puestoForm.lng = pos.lng;
+    updatePuestoCoords(pos.lat, pos.lng, null);
+  });
 };
 
 window.captureMnGPS = async function() {
@@ -1398,6 +1515,13 @@ async function viewJefeNuevoPuesto({ monteId = '', monteNombre = '' } = {}) {
       <button class="btn btn-primary btn-block mt-sm" id="btn-gps-puesto" onclick="capturePuestoGPS()">
         📡 Grabar GPS AQUÍ (estoy en el puesto)
       </button>
+      <div class="form-group">
+        <label class="form-label">🔍 Buscar dirección en el mapa</label>
+        <div style="position:relative">
+          <input id="ps-search" class="form-input" type="text" placeholder="Escribe una calle, pueblo..."
+            oninput="buscarDireccionPuesto()" autocomplete="off">
+        </div>
+      </div>
       <p style="font-size:.75rem;color:var(--text-3);text-align:center;margin:var(--sm) 0">O selecciona el punto en el mapa</p>
       <div id="ps-map" class="map-container" style="height:240px"></div>
 
@@ -2723,6 +2847,7 @@ async function viewPerfil() {
       </div>
 
       <button class="btn btn-outline btn-block mb-sm" onclick="perfilCambiarPass()">🔑 Cambiar contraseña</button>
+      <button class="btn btn-outline btn-block mb-sm" onclick="perfilAbrirSugerencia()">💡 Enviar sugerencia</button>
 
       ${solicitudHtml}
 
@@ -2930,6 +3055,63 @@ window.perfilConfirmarSolicitarJefe = async function() {
     navigate('perfil');
   } catch(e) {
     toast(e.message || 'Error al enviar la solicitud', 'danger');
+  }
+};
+
+window.perfilAbrirSugerencia = function() {
+  openModal(`
+    <div>
+      <div class="modal-title">💡 Enviar sugerencia</div>
+      <p style="color:var(--text-muted);margin:var(--sm) 0 var(--md)">
+        Cuéntanos qué te gustaría mejorar en CazaAPP.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Asunto</label>
+        <input id="sug-asunto" class="form-input" maxlength="120" placeholder="Ej: Mejorar mapa de puestos">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tu sugerencia</label>
+        <textarea id="sug-mensaje" class="form-textarea" rows="5" maxlength="2000" placeholder="Escribe aquí tu propuesta..."></textarea>
+      </div>
+      <div class="modal-actions mt-sm">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" id="btn-enviar-sugerencia" onclick="perfilEnviarSugerencia()">Enviar</button>
+      </div>
+    </div>`);
+};
+
+window.perfilEnviarSugerencia = async function() {
+  const btn = $('btn-enviar-sugerencia');
+  const asunto = $('sug-asunto')?.value.trim() || '';
+  const mensaje = $('sug-mensaje')?.value.trim() || '';
+
+  if (!mensaje || mensaje.length < 8) {
+    toast('Escribe una sugerencia un poco mas detallada', 'warning');
+    return;
+  }
+
+  if (btn) {
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+  }
+
+  try {
+    await DB.createSugerencia({
+      uid: App.user.uid,
+      nombre: App.profile?.nombre || App.user.displayName || '',
+      email: App.user.email || '',
+      asunto,
+      mensaje,
+      estado: 'nueva'
+    });
+    closeModal();
+    toast('Gracias. Tu sugerencia se ha enviado ✓', 'success');
+  } catch (e) {
+    toast('Error al enviar sugerencia: ' + e.message, 'danger');
+    if (btn) {
+      btn.classList.remove('btn-loading');
+      btn.disabled = false;
+    }
   }
 };
 
@@ -3579,11 +3761,6 @@ const VIEWS = {
    BOOT — Inicialización de la App
    ══════════════════════════════════════════════════════════════ */
 async function boot() {
-  // Registrar Service Worker
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(console.warn);
-  }
-
   // Escuchar estado de autenticación
   Auth.onStateChanged(async user => {
     if (!user) {

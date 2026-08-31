@@ -21,10 +21,10 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 
   <!-- CazaAPP CSS -->
-  <link rel="stylesheet" href="css/styles.css?v=45">
+  <link rel="stylesheet" href="css/styles.css?v=49">
 
   <!-- DEPLOYMENT TIMESTAMP (auto-generated on each deploy) -->
-  <meta id="deploy-ts" content="1776425012712">
+  <meta id="deploy-ts" content="1776500000003">
 
   <style>
     /* iOS safe area support */
@@ -38,17 +38,6 @@
   </style>
 </head>
 <body>
-
-  <!-- ══════ BANNER ACTUALIZACIÓN ══════ -->
-  <div id="update-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;
-    background:var(--accent);color:#1a3a1a;padding:0;cursor:pointer;
-    box-shadow:0 2px 12px rgba(0,0,0,.4)" onclick="aplicarUpdateSW()">
-    <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;
-      font-weight:700;font-size:.88rem;letter-spacing:.02em">
-      <span style="font-size:1.1rem">🔄</span>
-      Nueva versión disponible — pulsa para actualizar
-    </div>
-  </div>
 
   <!-- ══════ PANTALLA DE CARGA ══════ -->
   <div id="app-loading">
@@ -113,117 +102,33 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <!-- CazaAPP modules (en orden de dependencia) -->
-  <script src="js/config.js?v=45"></script>
-  <script src="js/auth.js?v=45"></script>
-  <script src="js/db.js?v=45"></script>
-  <script src="js/maps.js?v=45"></script>
-  <script src="js/app.js?v=45"></script>
+  <script src="js/config.js?v=50"></script>
+  <script src="js/auth.js?v=50"></script>
+  <script src="js/db.js?v=50"></script>
+  <script src="js/maps.js?v=50"></script>
+  <script src="js/app.js?v=50"></script>
 
-  <!-- Registro Service Worker + detección de actualizaciones -->
+  <!-- Registro Service Worker -->
   <script>
-    let _swReg = null;
     let _swReloading = false;
-    let _lastDeployTs = localStorage.getItem('caza_deploy_ts') || '0';
-
-    async function _forzarActualizacionTotal() {
-      if (_swReloading) return;
-      _swReloading = true;
-      try {
-        if ('serviceWorker' in navigator) {
-          const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(registrations.map(reg => reg.unregister()));
-        }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(key => caches.delete(key)));
-        }
-      } catch (err) {
-        console.warn('SW force refresh:', err);
-      }
-
-      const nextUrl = new URL(window.location.href);
-      nextUrl.searchParams.set('refresh', Date.now().toString());
-      window.location.replace(nextUrl.toString());
-    }
-
-    /* Muestra el banner y empuja el header */
-    function _mostrarBannerUpdate() {
-      const b = document.getElementById('update-banner');
-      if (!b || b.style.display === 'block') return;
-      b.style.display = 'block';
-      const h = document.getElementById('app-header');
-      if (h) h.style.top = (b.offsetHeight || 40) + 'px';
-      console.log('[CazaAPP] Version disponible');
-    }
-
-    /* Oculta el banner */
-    function _ocultarBannerUpdate() {
-      const b = document.getElementById('update-banner');
-      if (b) b.style.display = 'none';
-      const h = document.getElementById('app-header');
-      if (h) h.style.top = '0';
-    }
-
-    /* Check agresivo: cada 30s comprueba si hay nueva versión en el servidor */
-    async function _checkDeploymentVersion() {
-      try {
-        const response = await fetch('index.html?t=' + Date.now(), { cache: 'no-store' });
-        if (!response.ok) return;
-        const html = await response.text();
-        const match = html.match(/id="deploy-ts"[^>]+content="(\d+)"/);
-        if (!match) return;
-        const serverTs = match[1];
-        if (serverTs !== _lastDeployTs) {
-          localStorage.setItem('caza_deploy_ts', serverTs);
-          _lastDeployTs = serverTs;
-          _mostrarBannerUpdate();
-        }
-      } catch (err) {
-        console.debug('Version check:', err.message);
-      }
-    }
-
-    /* El usuario pulsa el banner → aplica el update pendiente */
-    window.aplicarUpdateSW = async function() {
-      _ocultarBannerUpdate();
-      _swReloading = true;
-      await _forzarActualizacionTotal();
-    };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('service-worker.js?v=45', { updateViaCache: 'none' }).then(reg => {
-        _swReg = reg;
-
-        if (reg.waiting) _mostrarBannerUpdate();
-
-        reg.addEventListener('updatefound', () => {
-          const newSW = reg.installing;
-          if (!newSW) return;
-          newSW.addEventListener('statechange', () => {
-            if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
-              _mostrarBannerUpdate();
-            }
+      navigator.serviceWorker.register('service-worker.js?v=50', { updateViaCache: 'none' })
+        .then(reg => {
+          // Cuando el SW nuevo toma el control, recarga silenciosa
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (_swReloading) return;
+            _swReloading = true;
+            window.location.reload();
           });
-        });
 
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (_swReloading) return;
-          _swReloading = true;
-          window.location.reload();
-        });
-
-        setInterval(() => reg.update(), 2 * 60_000);
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') reg.update();
-        });
-
-      }).catch(err => console.warn('SW:', err));
+          // Comprobar actualizaciones al volver a la app
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') reg.update();
+          });
+        })
+        .catch(err => console.warn('SW:', err));
     }
-
-    /* Check periódico de versión del servidor */
-    setInterval(_checkDeploymentVersion, 30_000);
-    _checkDeploymentVersion();
-  </script>
 
 </body>
 </html>

@@ -16,7 +16,7 @@
 
   <!-- Fuentes -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="css/styles.css?v=45">
+  <link rel="stylesheet" href="css/styles.css?v=48">
 
   <!-- DEPLOYMENT TIMESTAMP (auto-generated on each deploy) -->
   <meta id="deploy-ts" content="1776425012712">
@@ -177,9 +177,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
-<script src="js/config.js?v=45"></script>
-<script src="js/db.js?v=45"></script>
-<script src="js/auth.js?v=45"></script>
+<script src="js/config.js?v=48"></script>
+<script src="js/db.js?v=48"></script>
+<script src="js/auth.js?v=48"></script>
 
 <script>
 /* ── Helpers UI ──────────────────────────────────────────── */
@@ -388,6 +388,14 @@ async function _checkDeploymentVersion() {
     const match = html.match(/id="deploy-ts"[^>]+content="(\d+)"/);
     if (!match) return;
     const serverTs = match[1];
+
+    // Primera sincronización local: guardar valor actual sin avisar update
+    if (_lastDeployTs === '0') {
+      localStorage.setItem('caza_deploy_ts', serverTs);
+      _lastDeployTs = serverTs;
+      return;
+    }
+
     if (serverTs !== _lastDeployTs) {
       localStorage.setItem('caza_deploy_ts', serverTs);
       _lastDeployTs = serverTs;
@@ -424,7 +432,7 @@ function _ocultarBadgeUpdate() {
 }
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('service-worker.js?v=45', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('service-worker.js?v=48', { updateViaCache: 'none' }).then(reg => {
     _swReg = reg;
 
     // Ya había un SW esperando (p.ej. segunda carga tras update)

@@ -5,31 +5,31 @@
    Actualización: espera al SKIP_WAITING del cliente → recarga automática
    ============================================================ */
 
-const CACHE_NAME = 'cazaapp-v3.15';
+const CACHE_NAME = 'cazaapp-v3.20';
 const CACHE_URLS = [
   '/index.html',
   '/login.html',
   '/manifest.json',
-  '/css/styles.css?v=45',
-  '/js/config.js?v=45',
-  '/js/auth.js?v=45',
-  '/js/db.js?v=45',
-  '/js/maps.js?v=45',
-  '/js/app.js?v=45',
+  '/css/styles.css?v=50',
+  '/js/config.js?v=50',
+  '/js/auth.js?v=50',
+  '/js/db.js?v=50',
+  '/js/maps.js?v=50',
+  '/js/app.js?v=50',
   '/icons/icon.svg'
 ];
 
-/* ── Install: precaché completa, NO skipWaiting aquí ──────────
-   Así el nuevo SW queda en "waiting" y la página puede detectarlo
-   y recargar en el momento oportuno.                           */
+/* ── Install: precaché + activación inmediata ─────────────────
+   skipWaiting() activa el nuevo SW de inmediato sin esperar
+   a que el usuario cierre todas las pestañas.               */
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(CACHE_URLS))
   );
-  // NO llamamos skipWaiting() aquí a propósito
+  self.skipWaiting(); // activar inmediatamente
 });
 
-/* ── Message: el cliente manda SKIP_WAITING cuando está listo ─ */
+/* ── Message: compatibilidad por si acaso ─ */
 self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
